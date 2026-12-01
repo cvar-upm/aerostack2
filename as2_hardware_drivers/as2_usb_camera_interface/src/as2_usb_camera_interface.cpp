@@ -276,6 +276,7 @@ void UsbCameraInterface::setupCamera()
       settings.width = image_width;
       settings.height = image_height;
       settings.framerate = framerate;
+      settings.sensor_mode = node_ptr_->getParameter<int>("sensor_mode", -1);
       settings.exposure_ns = exposure_range;
       settings.gain = static_cast<float>(gain);
       settings.exposure_compensation = static_cast<float>(exposure_recompensation);
