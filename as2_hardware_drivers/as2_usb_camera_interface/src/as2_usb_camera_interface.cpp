@@ -188,6 +188,13 @@ UsbCameraInterface::UsbCameraInterface(as2::Node * node_ptr)
   if (realtime_priority > 0) {
     setRealtimePriority(realtime_priority, camera_threads);
   }
+  // "cpu_affinity": the cores the capture thread and the camera's own threads may run on, so the
+  // camera can have cores of its own. Empty, the default, leaves them where the process runs
+  const std::vector<int64_t> cpu_affinity =
+    node_ptr_->getParameter<std::vector<int64_t>>("cpu_affinity", std::vector<int64_t>{});
+  if (!cpu_affinity.empty()) {
+    setCpuAffinity(cpu_affinity, camera_threads);
+  }
 }
 
 UsbCameraInterface::~UsbCameraInterface()
@@ -590,6 +597,39 @@ void UsbCameraInterface::setRealtimePriority(
       node_ptr_->get_logger(),
       "realtime_priority: SCHED_FIFO %d refused (%s): the user needs an rtprio limit, such as "
       "\"<user> - rtprio 60\" in /etc/security/limits.d/, and a new login", priority,
+      std::strerror(error));
+  }
+}
+
+void UsbCameraInterface::setCpuAffinity(
+  const std::vector<int64_t> & cores, const std::vector<pid_t> & camera_threads)
+{
+  cpu_set_t set;
+  CPU_ZERO(&set);
+  std::string list;
+  for (const int64_t core : cores) {
+    if (core >= 0 && core < CPU_SETSIZE) {
+      CPU_SET(static_cast<int>(core), &set);
+    }
+    list += (list.empty() ? "" : ",") + std::to_string(core);
+  }
+  int error = pthread_setaffinity_np(capture_thread_.native_handle(), sizeof(set), &set);
+  std::string pinned = error == 0 ? "the capture thread" : "";
+  for (const pid_t thread : camera_threads) {
+    if (sched_setaffinity(thread, sizeof(set), &set) == 0) {
+      pinned += (pinned.empty() ? "" : ", ") + threadName(thread);
+    } else if (errno != ESRCH) {  // ESRCH: the thread has ended
+      error = errno;
+    }
+  }
+  if (!pinned.empty()) {
+    RCLCPP_INFO(
+      node_ptr_->get_logger(), "cpu_affinity: cores %s for %s", list.c_str(), pinned.c_str());
+  }
+  if (error != 0) {
+    RCLCPP_WARN(
+      node_ptr_->get_logger(),
+      "cpu_affinity: cores %s refused (%s): are they cores of this machine?", list.c_str(),
       std::strerror(error));
   }
 }

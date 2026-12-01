@@ -175,6 +175,8 @@ private:
   void processFrame(CameraFrame & camera_frame);
   bool readArgus(cv::Mat & frame, int64_t & sensor_ns, std::string & error);
   void setRealtimePriority(int priority, const std::vector<pid_t> & camera_threads);
+  void setCpuAffinity(
+    const std::vector<int64_t> & cores, const std::vector<pid_t> & camera_threads);
   void saveImages();
   void setSaveImages(
     const std::shared_ptr<std_srvs::srv::SetBool::Request> request,

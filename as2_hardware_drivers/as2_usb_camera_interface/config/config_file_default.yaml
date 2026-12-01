@@ -10,6 +10,7 @@
     argus_fallback: true # argus: when Argus does not open, read through GStreamer
     sensor_mode: -1 # argus: index of the sensor mode to run in (nvarguscamerasrc's sensor-mode); -1 = chosen from the image size and framerate
     realtime_priority: 0 # SCHED_FIFO priority (1-99) for the capture thread and the camera's own threads, 0 = off; needs an rtprio limit for the user (/etc/security/limits.d/)
+    # cpu_affinity: [7] # Cores the capture thread and the camera's own threads may run on, to give the camera cores of its own; not set = wherever the process runs
     encoding: "bgr8" # Image encoding
     publish_images: true # Publish captured images on the camera topic
     output_queue_size: 1 # Internal frame queue size (drop-oldest; 1 = lowest latency)
